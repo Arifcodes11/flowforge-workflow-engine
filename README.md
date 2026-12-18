@@ -9,10 +9,10 @@ node-graph editor, and a Java engine executes them **durably** — with retries,
 persisted delays, branching, and idempotent side effects. If the server crashes
 mid-workflow, the run resumes from the last completed step instead of starting over.
 
-Built for Arif (Java backend / full-stack portfolio). Monochrome terminal-flavoured
-UI, fully responsive, Three.js hero + Matter.js physics strip on the landing page.
+Monochrome terminal-flavoured UI, fully responsive, with a Three.js hero and
+Matter.js physics strip on the landing page.
 
-> **Rule zero (Arif, 2026-12-18): do not blindly deploy — check limits everywhere.**
+> **Deployment principle: check platform limits before deploying — no blind deploys.**
 > This project is **not deployed anywhere**. It runs locally. Every limit below is
 > explicit and configurable, and there is a pre-deploy checklist at the end.
 
@@ -381,15 +381,21 @@ only `/actuator/health` exposed, H2 console off, no stack traces in errors.
 flowforge-workflow-engine/
 ├── backend/                 Spring Boot 3 · Java 21 (Maven wrapper)
 │   └── src/main/java/com/flowforge/
-│       ├── config/          LimitsProperties + rate-limit/payload filter
+│       ├── config/          LimitsProperties, DATABASE_URL translation
+│       ├── controller/      REST controllers (thin HTTP layer)
+│       ├── dto/             request/response DTOs
 │       ├── engine/          Definition (DAG validation), WorkflowEngine, NodeExecutor
-│       ├── model/ repo/     JPA entities + Spring Data repositories
-│       ├── security/        JWT issue/verify, Spring Security config
-│       └── web/             REST controllers + DTOs
+│       ├── entity/          JPA entities
+│       ├── exception/       ApiExceptionHandler
+│       ├── filter/          LimitsFilter (rate limit + payload cap)
+│       ├── repository/      Spring Data JPA repositories
+│       └── security/        JWT issue/verify, Spring Security config
 ├── frontend/                Next.js 15 + TypeScript
 │   ├── app/                 landing, auth, dashboard, editor, live run view
-│   ├── components/          Nav, Hero3D (Three.js), PhysicsStrip (Matter.js), FlowNode
-│   └── lib/api.ts           typed API client + demo workflow
+│   ├── components/          auth/ editor/ landing/ (Three.js + Matter.js) layout/
+│   └── lib/                 api.ts client · types.ts · demo.ts
+├── docs/                    ARCHITECTURE.md + DEVELOPMENT.md
+├── .github/workflows/ci.yml backend tests + frontend build
 ├── docker-compose.yml       Postgres + backend, resource-limited, healthchecked
 ├── render.yaml              Render Blueprint (backend alternative; free tier sleeps)
 ├── backend/fly.toml         Fly.io always-on backend config (recommended $0 host)

@@ -1,11 +1,11 @@
 package com.flowforge.engine;
 
 import com.flowforge.config.LimitsProperties;
-import com.flowforge.model.StepExecution;
-import com.flowforge.model.Workflow;
-import com.flowforge.model.WorkflowRun;
-import com.flowforge.repo.StepExecutionRepository;
-import com.flowforge.repo.WorkflowRunRepository;
+import com.flowforge.entity.StepExecution;
+import com.flowforge.entity.Workflow;
+import com.flowforge.entity.WorkflowRun;
+import com.flowforge.repository.StepExecutionRepository;
+import com.flowforge.repository.WorkflowRunRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.context.event.ApplicationReadyEvent;

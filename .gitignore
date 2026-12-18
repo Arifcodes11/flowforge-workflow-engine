@@ -2,14 +2,33 @@
 backend/target/
 backend/data/
 *.class
+*.jar
+*.war
+hs_err_pid*
+
 # Node / Next.js
 frontend/node_modules/
 frontend/.next/
 frontend/out/
-# Env / secrets
+frontend/coverage/
+*.tsbuildinfo
+# frontend/next-env.d.ts stays tracked (Next.js generates it; do not edit)
+
+# Env / secrets (examples stay tracked)
 .env
-.env.local
-frontend/.env.local
+.env.*
+!.env.example
+frontend/.env.*
+!frontend/.env.example
+*.pem
+*.key
+
+# Logs / coverage
+*.log
+npm-debug.log*
+coverage/
+.nyc_output/
+
 # OS / editors
 .DS_Store
 .idea/

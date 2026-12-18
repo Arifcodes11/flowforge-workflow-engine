@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Hero3D, PhysicsStrip } from "@/components/LandingVisuals";
+import { Hero3D, PhysicsStrip } from "@/components/landing/LandingVisuals";
 
 const FEATURES = [
   {

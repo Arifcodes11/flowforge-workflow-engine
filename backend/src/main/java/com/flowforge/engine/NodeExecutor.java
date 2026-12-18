@@ -1,11 +1,11 @@
 package com.flowforge.engine;
 
 import com.flowforge.config.LimitsProperties;
-import com.flowforge.model.EmailOutbox;
-import com.flowforge.model.HttpCallRecord;
-import com.flowforge.model.StepExecution;
-import com.flowforge.repo.EmailOutboxRepository;
-import com.flowforge.repo.HttpCallRecordRepository;
+import com.flowforge.entity.EmailOutbox;
+import com.flowforge.entity.HttpCallRecord;
+import com.flowforge.entity.StepExecution;
+import com.flowforge.repository.EmailOutboxRepository;
+import com.flowforge.repository.HttpCallRecordRepository;
 import org.springframework.stereotype.Component;
 
 import java.io.InputStream;

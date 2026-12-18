@@ -2,8 +2,8 @@ package com.flowforge;
 
 import com.flowforge.engine.Definition;
 import com.flowforge.engine.WorkflowEngine;
-import com.flowforge.model.*;
-import com.flowforge.repo.*;
+import com.flowforge.entity.*;
+import com.flowforge.repository.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

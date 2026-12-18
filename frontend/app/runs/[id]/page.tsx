@@ -5,7 +5,7 @@ import { Background, Controls, ReactFlow, type Edge, type Node } from "@xyflow/r
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import FlowNode, { type FlowNodeData } from "@/components/FlowNode";
+import FlowNode, { type FlowNodeData } from "@/components/editor/FlowNode";
 import { api, getToken, parseDefinition, type WorkflowRun } from "@/lib/api";
 
 const nodeTypes = { flowNode: FlowNode };

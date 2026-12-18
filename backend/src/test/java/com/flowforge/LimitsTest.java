@@ -4,8 +4,8 @@ import com.flowforge.config.LimitsProperties;
 import com.flowforge.engine.Definition;
 import com.flowforge.engine.NodeExecutor;
 import com.flowforge.engine.WorkflowEngine;
-import com.flowforge.model.*;
-import com.flowforge.repo.*;
+import com.flowforge.entity.*;
+import com.flowforge.repository.*;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -24,7 +24,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** Arif's rule: do not blindly deploy - check limits everywhere. These tests prove the key ones. */
+/** Deployment principle: check platform limits before deploying. These tests prove the key ones. */
 @SpringBootTest
 @AutoConfigureMockMvc
 @TestPropertySource(properties = {

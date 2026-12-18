@@ -9,7 +9,7 @@ import {
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import FlowNode, { type FlowNodeData } from "@/components/FlowNode";
+import FlowNode, { type FlowNodeData } from "@/components/editor/FlowNode";
 import {
   API_URL, NODE_META, api, getToken, parseDefinition,
   type NodeType, type Workflow, type WorkflowDefinition, type WorkflowRun,

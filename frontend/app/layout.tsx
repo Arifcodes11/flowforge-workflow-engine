@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
-import Nav from "@/components/Nav";
+import Nav from "@/components/layout/Nav";
 
 export const metadata: Metadata = {
   title: "FlowForge - durable workflow automation",
