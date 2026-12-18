@@ -1,0 +1,48 @@
+# Fly.io config for the FlowForge BACKEND (recommended $0 always-on host,
+# limits checked 2026-12-18 - see README "Deploy" section).
+#
+# Deploy from THIS backend/ directory so the Docker build context is right:
+#   cd backend
+#   fly launch --no-deploy     # pick a unique app name + region, say NO to
+#                              # Fly Postgres (we use Neon), keep this file
+#   fly secrets set DATABASE_URL="postgresql://...?sslmode=require" \
+#                   JWT_SECRET="$(openssl rand -hex 32)" \
+#                   CORS_ORIGINS="https://your-frontend.vercel.app"
+#   fly deploy
+#
+# auto_stop_machines = "off" + min_machines_running = 1 is the whole point:
+# the scheduler/durable delay timers need an always-on process.
+# 512 MB shared-cpu-1x in iad/ewr was $3.69/mo list on 2026-12-18, inside
+# Fly's $5/mo free usage (card required; overage is billed, set alerts).
+
+app = "flowforge-backend" # fly launch will ask you to pick a unique name
+primary_region = "iad"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  SPRING_PROFILES_ACTIVE = "prod,postgres"
+  DB_POOL_SIZE = "5"
+  LIMIT_WORKER_THREADS = "4"
+  LIMIT_RUN_RETENTION_DAYS = "30"
+  # 512 MB machine: keep heap + metaspace + threads inside the limit.
+  JAVA_TOOL_OPTIONS = "-XX:MaxRAMPercentage=60.0 -XX:+UseSerialGC"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "off"
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    interval = "30s"
+    timeout = "5s"
+    grace_period = "40s"
+    method = "GET"
+    path = "/actuator/health"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"

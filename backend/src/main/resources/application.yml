@@ -1,0 +1,117 @@
+server:
+  port: ${PORT:8080}
+  tomcat:
+    max-http-form-post-size: 256KB
+spring:
+  application:
+    name: flowforge
+  datasource:
+    # Zero-setup default: H2 file database in ./data (relative to backend/)
+    url: ${DB_URL:jdbc:h2:file:./data/flowforge;AUTO_SERVER=TRUE}
+    username: ${DB_USERNAME:sa}
+    password: ${DB_PASSWORD:}
+    driver-class-name: ${DB_DRIVER:org.h2.Driver}
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:10}   # bounded pool - check your DB plan's connection limit before raising
+      minimum-idle: 2
+      connection-timeout: 10000
+  jpa:
+    hibernate:
+      ddl-auto: update   # MVP choice; use Flyway migrations before production (see README roadmap)
+    open-in-view: false
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+flowforge:
+  # Dev default only. In the prod profile the app refuses to start without a
+  # strong JWT_SECRET from the environment (see JwtService).
+  jwt-secret: ${JWT_SECRET:dev-only-secret-change-me-in-production-0123456789}
+  jwt-expiry-hours: ${JWT_EXPIRY_HOURS:24}
+  cors-origins: ${CORS_ORIGINS:http://localhost:3000,http://127.0.0.1:3000}
+  scheduler-poll-ms: ${SCHEDULER_POLL_MS:1000}
+  # The 1s tick is in-memory; the DB is only queried when a timer is due or
+  # this reconciliation interval passes. Keeps scale-to-zero Postgres
+  # (Neon free) asleep between events instead of burning compute hours.
+  scheduler-reconcile-ms: ${SCHEDULER_RECONCILE_MS:3600000}
+  # ---------------------------------------------------------------------------
+  # LIMITS - check every one of these before deploying anywhere.
+  # Defaults are conservative. See README "Limits" table + deploy checklist.
+  # ---------------------------------------------------------------------------
+  limits:
+    general-requests-per-minute: ${LIMIT_GENERAL_PER_MIN:300}
+    auth-requests-per-minute: ${LIMIT_AUTH_PER_MIN:10}
+    webhook-requests-per-minute: ${LIMIT_WEBHOOK_PER_MIN:60}
+    run-start-requests-per-minute: ${LIMIT_RUN_START_PER_MIN:30}
+    max-request-bytes: ${LIMIT_MAX_REQUEST_BYTES:262144}
+    max-workflow-json-bytes: ${LIMIT_MAX_WORKFLOW_JSON_BYTES:131072}
+    max-nodes-per-workflow: ${LIMIT_MAX_NODES:100}
+    max-edges-per-workflow: ${LIMIT_MAX_EDGES:200}
+    max-page-size: ${LIMIT_MAX_PAGE_SIZE:50}
+    max-steps-per-run: ${LIMIT_MAX_STEPS_PER_RUN:100}
+    worker-threads: ${LIMIT_WORKER_THREADS:8}
+    worker-queue-capacity: ${LIMIT_WORKER_QUEUE:100}
+    step-timeout-seconds: ${LIMIT_STEP_TIMEOUT_SECONDS:30}
+    run-timeout-seconds: ${LIMIT_RUN_TIMEOUT_SECONDS:604800}
+    max-retries-cap: ${LIMIT_MAX_RETRIES:5}
+    retry-backoff-max-ms: ${LIMIT_RETRY_BACKOFF_MAX_MS:60000}
+    delay-min-seconds: ${LIMIT_DELAY_MIN_SECONDS:0}
+    delay-max-seconds: ${LIMIT_DELAY_MAX_SECONDS:2592000}
+    max-concurrent-runs-per-user: ${LIMIT_MAX_CONCURRENT_RUNS:5}
+    # SSRF guard: keep false everywhere except local development.
+    allow-private-http-targets: ${LIMIT_ALLOW_PRIVATE_HTTP_TARGETS:false}
+    http-connect-timeout-seconds: ${LIMIT_HTTP_CONNECT_TIMEOUT:5}
+    http-read-timeout-seconds: ${LIMIT_HTTP_READ_TIMEOUT:10}
+    http-max-response-bytes: ${LIMIT_HTTP_MAX_RESPONSE_BYTES:65536}
+    http-max-redirects: ${LIMIT_HTTP_MAX_REDIRECTS:3}
+    email-quota-per-user-per-day: ${LIMIT_EMAIL_PER_DAY:100}
+    email-max-recipients: ${LIMIT_EMAIL_MAX_RECIPIENTS:1}
+    run-retention-days: ${LIMIT_RUN_RETENTION_DAYS:0}
+---
+# Postgres profile:  ./mvnw spring-boot:run -Dspring-boot.run.profiles=postgres
+spring:
+  config:
+    activate:
+      on-profile: postgres
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/flowforge}
+    username: ${DB_USERNAME:flowforge}
+    password: ${DB_PASSWORD:flowforge}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+---
+# Prod profile: JWT_SECRET must come from the environment (fail-fast otherwise).
+# Run with: SPRING_PROFILES_ACTIVE=prod,postgres JWT_SECRET=<strong-random> ./mvnw spring-boot:run
+# Database: set DATABASE_URL (postgresql://user:pass@host/db?sslmode=require, the
+# format Neon/Supabase/Render provide) OR discrete DB_URL/DB_USERNAME/DB_PASSWORD.
+spring:
+  config:
+    activate:
+      on-profile: prod
+  h2:
+    console:
+      enabled: false
+  jpa:
+    show-sql: false
+server:
+  error:
+    include-stacktrace: never
+    include-message: never
+    include-binding-errors: never
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health   # info endpoint off in prod; health shows no details
+  endpoint:
+    health:
+      show-details: never
+flowforge:
+  jwt-secret: ${JWT_SECRET:}

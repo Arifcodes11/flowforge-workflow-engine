@@ -1,0 +1,18 @@
+# Java / Maven
+backend/target/
+backend/data/
+*.class
+# Node / Next.js
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+# Env / secrets
+.env
+.env.local
+frontend/.env.local
+# OS / editors
+.DS_Store
+.idea/
+*.iml
+.vscode/*
+!.vscode/extensions.json

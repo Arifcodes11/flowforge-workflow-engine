@@ -1,0 +1,8 @@
+target/
+data/
+*.log
+.idea/
+*.iml
+.env
+.env.*
+!.env.example

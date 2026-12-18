@@ -1,0 +1,40 @@
+# Render Blueprint for the FlowForge BACKEND only.
+# The frontend goes on Vercel (Root Directory = frontend, see README).
+#
+# IMPORTANT LIMITS (checked 2026-12-18, see README "Deploy" section):
+# Render's free web service spins down after inactivity, which pauses the
+# scheduler - durable delay/retry timers resume on the next request/wake,
+# they do not fire while asleep. For always-on timers use a paid instance.
+#
+# Before applying: create the Postgres DB first (Neon/Supabase/Render) and
+# have its connection string ready for DATABASE_URL. Do not commit secrets.
+services:
+  - type: web
+    name: flowforge-backend
+    runtime: docker
+    plan: free
+    dockerContext: ./backend
+    dockerfilePath: ./backend/Dockerfile
+    healthCheckPath: /actuator/health
+    autoDeploy: false
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod,postgres
+      - key: JWT_SECRET
+        generateValue: true
+      # Paste the Postgres connection string from your DB provider, e.g.
+      # postgresql://user:password@host:5432/flowforge?sslmode=require
+      - key: DATABASE_URL
+        sync: false
+      # Set AFTER the frontend is deployed, e.g. https://flowforge.vercel.app
+      # (comma-separated for multiple origins; no trailing slash)
+      - key: CORS_ORIGINS
+        sync: false
+      # Keep below your DB plan's connection limit (free tiers are small).
+      - key: DB_POOL_SIZE
+        value: "5"
+      # Bound run/log growth on a small free database.
+      - key: LIMIT_RUN_RETENTION_DAYS
+        value: "30"
+      - key: LIMIT_WORKER_THREADS
+        value: "4"
