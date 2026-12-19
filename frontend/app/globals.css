@@ -331,11 +331,25 @@ pre.code-block {
 .auth-busy-hint{font-family:var(--mono);font-size:.75rem;color:#a3a3a3;margin:.9rem 0 0;text-align:center}
 .auth-switch{font-size:.92rem;margin:1.4rem 0 0;text-align:center}
 .auth-switch a{color:#fafafa;font-weight:600}
+/* opposite layouts: login = pentagon left + form right, register = form left + pentagon right */
+.auth-register .auth-grid{grid-template-columns:.85fr 1.15fr}
+.auth-register .auth-card{order:1}
+.auth-register .auth-visual{order:2}
+.auth-register .auth-pill-a{left:auto;right:8%;transform:rotate(8deg)}
+.auth-register .auth-pill-b{right:auto;left:9%;transform:rotate(-6deg)}
+.auth-register .auth-pill-c{right:auto;left:16%;transform:rotate(5deg)}
 @keyframes auth-rise{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:translateY(0)}}
-.auth-rise{animation:auth-rise .8s cubic-bezier(.22,1,.36,1) both}
-.auth-rise-2{animation-delay:.14s}
+@keyframes auth-from-left{from{opacity:0;transform:translate3d(-72px,12px,0) scale(.985)}to{opacity:1;transform:translate3d(0,0,0) scale(1)}}
+@keyframes auth-from-right{from{opacity:0;transform:translate3d(72px,12px,0) scale(.985)}to{opacity:1;transform:translate3d(0,0,0) scale(1)}}
+.auth-enter-visual,.auth-enter-card{animation-duration:.9s;animation-timing-function:cubic-bezier(.22,1,.36,1);animation-fill-mode:both;will-change:transform,opacity}
+.auth-enter-card{animation-delay:.12s}
+.auth-login .auth-enter-visual,.auth-register .auth-enter-card{animation-name:auth-from-left}
+.auth-login .auth-enter-card,.auth-register .auth-enter-visual{animation-name:auth-from-right}
 @media (max-width:900px){
-  .auth-grid{grid-template-columns:1fr;gap:1.6rem;padding:2.2rem 1.25rem 3.5rem;min-height:0}
+  .auth-grid,.auth-register .auth-grid{grid-template-columns:1fr;gap:1.6rem;padding:2.2rem 1.25rem 3.5rem;min-height:0}
+  .auth-register .auth-visual{order:1}
+  .auth-register .auth-card{order:2}
+  .auth-enter-visual,.auth-enter-card{animation-name:auth-rise}
   .auth-visual{min-height:340px}
   .auth-visual .lp-sphere{width:min(420px,115vw);height:min(420px,115vw);top:42%}
   .auth-visual-copy{padding:1.6rem}
@@ -343,7 +357,7 @@ pre.code-block {
   .auth-pill-c{display:none}
 }
 @media (prefers-reduced-motion:reduce){
-  .auth-rise,.auth-pill{animation:none}
+  .auth-enter-visual,.auth-enter-card,.auth-pill{animation:none}
   .auth-submit{transition:none}
 }
 @media (max-width:480px){

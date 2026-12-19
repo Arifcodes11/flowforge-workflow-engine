@@ -33,10 +33,10 @@ export default function AuthForm({ mode }: { mode: "login" | "register" }) {
   }
 
   return (
-    <section className="auth-page">
+    <section className={`auth-page auth-${mode}`}>
       <div className="auth-dots" aria-hidden="true" />
       <div className="auth-grid">
-        <div className="auth-visual auth-rise">
+        <div className="auth-visual auth-enter-visual">
           <Hero3D />
           <span className="lp-pill lp-pill-trigger auth-pill auth-pill-a" aria-hidden="true">webhook</span>
           <span className="lp-pill lp-pill-action auth-pill auth-pill-b" aria-hidden="true">send.email</span>
@@ -52,7 +52,7 @@ export default function AuthForm({ mode }: { mode: "login" | "register" }) {
           </div>
         </div>
 
-        <div className="auth-card auth-rise auth-rise-2">
+        <div className="auth-card auth-enter-card">
           <div className="eyebrow">$ flowforge {mode}</div>
           <h1>{mode === "register" ? "Create account" : "Welcome back"}</h1>
           <p className="muted auth-card-sub">
