@@ -8,7 +8,7 @@ public class EmailOutbox {
  @Column(nullable=false,unique=true) private String idempotencyKey;
  private Long runId; private String nodeId; private Long ownerId;
  @Column(nullable=false) private String toAddress;
- private String subject; @Lob private String body;
+ private String subject; @Column(columnDefinition="TEXT")private String body;
  @Column(nullable=false) private String status="QUEUED";
  @Column(nullable=false) private Instant createdAt=Instant.now();
  public EmailOutbox(){}

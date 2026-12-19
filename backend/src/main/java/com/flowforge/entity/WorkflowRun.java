@@ -8,11 +8,11 @@ public class WorkflowRun {
  @Column(nullable=false) private Long workflowId;
  @Column(nullable=false) private Long ownerId;
  @Enumerated(EnumType.STRING) @Column(nullable=false) private Status status=Status.PENDING;
- @Lob @Column(nullable=false) private String definition;
- @Lob private String contextJson="{}";
- @Lob private String inputJson="{}";
+ @Column(nullable=false,columnDefinition="TEXT") private String definition;
+ @Column(columnDefinition="TEXT")private String contextJson="{}";
+ @Column(columnDefinition="TEXT")private String inputJson="{}";
  private String triggerType="manual";
- @Lob private String error;
+ @Column(columnDefinition="TEXT")private String error;
  @Column(nullable=false) private Instant createdAt=Instant.now();
  private Instant startedAt; private Instant finishedAt;
  public WorkflowRun(){}

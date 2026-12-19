@@ -14,7 +14,7 @@ public class StepExecution {
  @Column(nullable=false) private int maxAttempts=1;
  private Instant nextAttemptAt; private Instant wakeAt;
  @Column(nullable=false,unique=true) private String idempotencyKey;
- @Lob private String outputJson; @Lob private String log; @Lob private String error;
+ @Column(columnDefinition="TEXT")private String outputJson; @Column(columnDefinition="TEXT")private String log; @Column(columnDefinition="TEXT")private String error;
  private Instant startedAt; private Instant finishedAt;
  public StepExecution(){}
  public StepExecution(Long runId,String nodeId,String nodeType,String nodeName,int maxAttempts,String idempotencyKey){

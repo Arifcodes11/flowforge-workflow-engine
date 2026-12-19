@@ -8,7 +8,7 @@ public class HttpCallRecord {
  @Column(nullable=false,unique=true) private String idempotencyKey;
  private Long runId; private String nodeId;
  private String method; private String url; private int statusCode;
- @Lob private String responseBody;
+ @Column(columnDefinition="TEXT")private String responseBody;
  @Column(nullable=false) private Instant createdAt=Instant.now();
  public HttpCallRecord(){}
  public HttpCallRecord(String key,Long runId,String nodeId,String method,String url,int statusCode,String responseBody){

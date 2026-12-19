@@ -7,8 +7,8 @@ public class Workflow {
  @Column(nullable=false) private Long ownerId;
  @Column(nullable=false) private String name;
  private String description;
- @Lob @Column(nullable=false) private String draftDefinition;
- @Lob private String publishedDefinition;
+ @Column(nullable=false,columnDefinition="TEXT") private String draftDefinition;
+ @Column(columnDefinition="TEXT")private String publishedDefinition;
  @Column(nullable=false) private int version=0;
  @Column(nullable=false,unique=true) private String webhookToken;
  @Column(nullable=false) private Instant createdAt=Instant.now();

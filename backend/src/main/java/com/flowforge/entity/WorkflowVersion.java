@@ -6,7 +6,7 @@ public class WorkflowVersion {
  @Id @GeneratedValue(strategy=GenerationType.IDENTITY) private Long id;
  @Column(nullable=false) private Long workflowId;
  @Column(nullable=false) private int version;
- @Lob @Column(nullable=false) private String definition;
+ @Column(nullable=false,columnDefinition="TEXT") private String definition;
  @Column(nullable=false) private Instant createdAt=Instant.now();
  public WorkflowVersion(){}
  public WorkflowVersion(Long workflowId,int version,String definition){this.workflowId=workflowId;this.version=version;this.definition=definition;}
