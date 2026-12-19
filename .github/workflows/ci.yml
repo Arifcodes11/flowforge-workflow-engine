@@ -30,7 +30,7 @@ jobs:
           java-version: "21"
           cache: maven
       - name: Run tests
-        run: ./mvnw -B test
+        run: sh ./mvnw -B test
 
   frontend:
     name: Frontend (Next.js build)
