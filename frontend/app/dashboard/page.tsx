@@ -110,7 +110,7 @@ export default function DashboardPage() {
         <p className="muted" style={{ marginBottom: 0, fontSize: "0.9rem" }}>
           New here? Load the demo, press <strong>Run</strong>, and watch the nodes light up.
           It calls a public API, branches on the status, queues an email in the outbox,
-          and runs a parallel 5-second durable delay.
+          and runs a parallel 5-second durable delay. <Link href="/manual">Read the user manual</Link>.
         </p>
       </div>
 

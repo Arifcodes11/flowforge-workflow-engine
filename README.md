@@ -1,8 +1,14 @@
 # FlowForge — durable workflow automation engine
 
-> **Status: Ongoing.** This project is actively being built and will take a few
-> more weeks to complete. The core engine and visual editor already work; deployment
-> and the remaining roadmap items are still in progress.
+> **Status: Ongoing — ~60% complete, live demo deployed.** This project is
+> actively being built and will take a few more weeks to complete. The core
+> engine, visual editor, auth and live deployment work and are smoke-tested;
+> database migrations, monitoring, more nodes/features and polish remain.
+>
+> **Live:** https://flowforge-neon-tau.vercel.app ·
+> **User manual:** https://flowforge-neon-tau.vercel.app/manual ·
+> **Backend:** https://flowforge-backend-pt85.onrender.com (free tier, sleeps
+> when idle — first request can take ~1 minute)
 
 A mini Zapier / n8n with a Temporal-style heart: design automations in a visual
 node-graph editor, and a Java engine executes them **durably** — with retries,
@@ -13,8 +19,9 @@ Monochrome terminal-flavoured UI, fully responsive, with a Three.js hero and
 Matter.js physics strip on the landing page.
 
 > **Deployment principle: check platform limits before deploying — no blind deploys.**
-> This project is **not deployed anywhere**. It runs locally. Every limit below is
-> explicit and configurable, and there is a pre-deploy checklist at the end.
+> Live free/no-card stack: Vercel Hobby (frontend) + Render Free (backend,
+> Singapore, sleeps after idle) + Neon Free Postgres (Singapore). Every limit
+> below is explicit and configurable.
 
 ---
 

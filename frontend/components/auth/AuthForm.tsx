@@ -133,6 +133,7 @@ export default function AuthForm({ mode: initialMode }: { mode: Mode }) {
                     <a href="/register" onClick={(e) => { e.preventDefault(); switchMode("register"); }}>Create an account</a></>
                 )}
               </p>
+              <p className="auth-switch"><a href="/manual">New here? Read the user manual</a></p>
             </div>
           </div>
         </div>

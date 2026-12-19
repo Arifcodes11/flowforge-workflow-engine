@@ -16,6 +16,7 @@ export default function Nav() {
           <a href="/#playground" className="nav-anchor">Playground</a>
           <a href="/#durability" className="nav-anchor">Durability</a>
           <a href="/#features" className="nav-anchor">Features</a>
+          <Link href="/manual" className="nav-anchor nav-manual">Manual</Link>
           {loggedIn ? (
             <>
               <Link href="/dashboard" className="btn btn-sm">Dashboard</Link>
