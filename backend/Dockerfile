@@ -7,9 +7,9 @@ WORKDIR /app
 # Dependencies first so source-only changes reuse the Maven cache layer.
 COPY .mvn/ .mvn/
 COPY mvnw pom.xml ./
-RUN ./mvnw -B -q dependency:go-offline || true
+RUN sh mvnw -B -q dependency:go-offline || true
 COPY src/ src/
-RUN ./mvnw -B -DskipTests package
+RUN sh mvnw -B -DskipTests package
 
 # ---- Runtime stage -----------------------------------------------------------
 FROM eclipse-temurin:21-jre
