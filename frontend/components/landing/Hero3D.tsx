@@ -9,7 +9,7 @@ import * as THREE from "three";
  * tab is hidden, renders a single static frame for prefers-reduced-motion,
  * and uses fewer points on small screens.
  */
-export default function Hero3D() {
+export default function Hero3D({ scrollRef }: { scrollRef?: React.RefObject<number> }) {
   const mountRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -28,12 +28,12 @@ export default function Hero3D() {
     mount.appendChild(renderer.domElement);
 
     const group = new THREE.Group();
-    group.position.x = isMobile ? 0 : 2.1;
+    group.position.x = 0; // centered behind hero copy, matching target frame
     scene.add(group);
 
     const globe = new THREE.LineSegments(
-      new THREE.WireframeGeometry(new THREE.IcosahedronGeometry(2.2, 2)),
-      new THREE.LineBasicMaterial({ color: 0x8a8a8a, transparent: true, opacity: 0.35 }),
+      new THREE.WireframeGeometry(new THREE.IcosahedronGeometry(2.35, 1)),
+      new THREE.LineBasicMaterial({ color: 0x8a8a8a, transparent: true, opacity: 0.32 }),
     );
     group.add(globe);
 
@@ -86,8 +86,11 @@ export default function Hero3D() {
     observer.observe(mount);
 
     let raf = 0;
+    let autoRot = 0;
     const render = () => {
-      group.rotation.y += 0.0022;
+      autoRot += 0.0022;
+      // scroll-driven rotation (hero pin progress) + gentle idle spin
+      group.rotation.y = autoRot + (scrollRef?.current ?? 0) * Math.PI * 1.8;
       group.rotation.x += (mouseY - group.rotation.x) * 0.03;
       group.rotation.z = mouseX * 0.25;
       renderer.render(scene, camera);
@@ -118,5 +121,5 @@ export default function Hero3D() {
     };
   }, []);
 
-  return <div ref={mountRef} className="hero-canvas" aria-hidden="true" />;
+  return <div ref={mountRef} className="lp-sphere" aria-hidden="true" />;
 }

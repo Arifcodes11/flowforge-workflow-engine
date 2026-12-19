@@ -11,19 +11,24 @@ export default function Nav() {
   return (
     <header className="nav">
       <div className="nav-inner">
-        <Link href="/" className="logo">flow<span>forge</span>_</Link>
+        <Link href="/" className="logo" aria-label="FlowForge home"><span className="logo-mark">F</span> FlowForge</Link>
         <nav className="nav-links">
-          <Link href="/dashboard" className="btn btn-ghost btn-sm">Dashboard</Link>
+          <a href="/#playground" className="nav-anchor">Playground</a>
+          <a href="/#durability" className="nav-anchor">Durability</a>
+          <a href="/#features" className="nav-anchor">Features</a>
           {loggedIn ? (
-            <button
+            <>
+              <Link href="/dashboard" className="btn btn-sm">Dashboard</Link>
+              <button
               className="btn btn-ghost btn-sm"
               onClick={() => { setToken(null); window.location.href = "/"; }}
             >
-              Log out
-            </button>
+                Log out
+              </button>
+            </>
           ) : (
             <>
-              <Link href="/login" className="btn btn-ghost btn-sm">Log in</Link>
+              <Link href="/login" className="nav-anchor">Log in</Link>
               <Link href="/register" className="btn btn-sm">Get started</Link>
             </>
           )}
