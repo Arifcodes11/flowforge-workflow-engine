@@ -7,6 +7,7 @@ const jetbrains = JetBrains_Mono({ subsets: ["latin"], variable: "--font-jetbrai
 import Nav from "@/components/layout/Nav";
 
 export const metadata: Metadata = {
+  icons: { icon: "/icon.svg" },
   title: "FlowForge - durable workflow automation",
   description:
     "A mini Zapier/n8n with durable execution: visual builder, retries with backoff, persisted delays, idempotent side effects. Java 21 + Spring Boot + Next.js.",
