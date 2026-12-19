@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
+import gsap from "gsap";
 
 /**
  * Three.js hero: a wireframe globe wrapped in a node topology - the visual
@@ -23,7 +24,7 @@ export default function Hero3D({ scrollRef }: { scrollRef?: React.RefObject<numb
     camera.position.z = 7;
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobile ? 1.5 : 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobile ? 1.25 : 1.5));
     renderer.setSize(mount.clientWidth, mount.clientHeight);
     mount.appendChild(renderer.domElement);
 
@@ -85,28 +86,34 @@ export default function Hero3D({ scrollRef }: { scrollRef?: React.RefObject<numb
     );
     observer.observe(mount);
 
-    let raf = 0;
     let autoRot = 0;
-    const render = () => {
-      autoRot += 0.0022;
-      // scroll-driven rotation (hero pin progress) + gentle idle spin
-      group.rotation.y = autoRot + (scrollRef?.current ?? 0) * Math.PI * 1.8;
-      group.rotation.x += (mouseY - group.rotation.x) * 0.03;
-      group.rotation.z = mouseX * 0.25;
+    let smoothScroll = scrollRef?.current ?? 0;
+    let smoothMouseX = 0, smoothMouseY = 0;
+    const render = (deltaTime = 16.7) => {
+      const dt = Math.min(deltaTime, 50) / 1000;
+      autoRot += dt * 0.13;
+      // Frame-rate independent damping so scroll/mouse rotation never steps.
+      const k = 1 - Math.exp(-dt * 7);
+      smoothScroll += ((scrollRef?.current ?? 0) - smoothScroll) * k;
+      smoothMouseX += (mouseX - smoothMouseX) * k;
+      smoothMouseY += (mouseY - smoothMouseY) * k;
+      group.rotation.y = autoRot + smoothScroll * Math.PI * 1.8;
+      group.rotation.x = smoothMouseY;
+      group.rotation.z = smoothMouseX * 0.25;
       renderer.render(scene, camera);
     };
-    const loop = () => {
-      if (!document.hidden && onScreen) render();
-      raf = requestAnimationFrame(loop);
+    // Shared GSAP clock with Lenis/ScrollTrigger/Matter — one rAF for the page.
+    const tick = (_time: number, deltaTime: number) => {
+      if (!document.hidden && onScreen) render(deltaTime);
     };
     if (reduced) {
       render(); // one static frame
     } else {
-      loop();
+      gsap.ticker.add(tick);
     }
 
     return () => {
-      cancelAnimationFrame(raf);
+      gsap.ticker.remove(tick);
       observer.disconnect();
       window.removeEventListener("mousemove", onMouse);
       window.removeEventListener("resize", onResize);

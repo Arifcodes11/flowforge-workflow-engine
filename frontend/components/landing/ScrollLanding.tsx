@@ -49,30 +49,42 @@ export default function ScrollLanding() {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const mobile = window.innerWidth < 640;
     gsap.registerPlugin(ScrollTrigger);
+    gsap.defaults({ force3D: true });
+    gsap.ticker.lagSmoothing(0);
+    ScrollTrigger.config({ ignoreMobileResize: true });
 
     /* ---------- Lenis + global chrome ---------- */
     let lenis: Lenis | null = null;
-    let rafId = 0;
     const progress = root.querySelector<HTMLElement>(".lp-progress")!;
+    const dots = root.querySelector<HTMLElement>(".lp-dots")!;
     const nav = document.querySelector<HTMLElement>(".nav");
+    const setProgress = gsap.quickSetter(progress, "scaleX");
+    const setDots = gsap.quickSetter(dots, "y", "px");
+    const navTo = nav ? gsap.quickTo(nav, "yPercent", { duration: 0.45, ease: "power3.out" }) : null;
     let lastY = window.scrollY;
     let scrollVel = 0;
+    let maxScroll = 1;
+    const measureScroll = () => { maxScroll = Math.max(1, document.documentElement.scrollHeight - innerHeight); };
+    measureScroll();
     const onScrollChrome = (y: number, vel: number) => {
       scrollVel = vel;
-      const max = document.documentElement.scrollHeight - innerHeight;
-      progress.style.transform = `scaleX(${max > 0 ? y / max : 0})`;
-      root.style.setProperty("--dot-y", `${-y * 0.3}px`);
-      if (nav) nav.style.transform = y > 140 && y > lastY + 4 ? "translateY(-110%)" : "translateY(0)";
+      setProgress(gsap.utils.clamp(0, 1, y / maxScroll));
+      // Transform-only 0.3x parallax; modulo the 26px grid avoids repainting a huge fixed layer.
+      setDots(-((y * 0.3) % 26));
+      if (navTo) navTo(y > 140 && y > lastY + 4 ? -110 : 0);
       if (Math.abs(y - lastY) > 4) lastY = y;
     };
+    const tickerFns: ((time: number, deltaTime: number) => void)[] = [];
     if (!reduced) {
-      lenis = new Lenis({ lerp: 0.09, wheelMultiplier: 1 });
+      lenis = new Lenis({ lerp: 0.1, wheelMultiplier: 1, smoothWheel: true, syncTouch: false });
       lenis.on("scroll", (e: { scroll: number; velocity: number }) => {
         ScrollTrigger.update();
         onScrollChrome(e.scroll, e.velocity);
       });
-      const raf = (t: number) => { lenis?.raf(t); rafId = requestAnimationFrame(raf); };
-      rafId = requestAnimationFrame(raf);
+      // One clock for Lenis, GSAP/ScrollTrigger, Matter and (via gsap.ticker) Three.js.
+      const lenisTick = (time: number) => lenis?.raf(time * 1000);
+      tickerFns.push(lenisTick);
+      gsap.ticker.add(lenisTick);
     } else {
       const h = () => onScrollChrome(window.scrollY, 0);
       addEventListener("scroll", h, { passive: true });
@@ -95,9 +107,13 @@ export default function ScrollLanding() {
     ];
     Matter.Composite.add(engine.world, walls);
     const bodies = new Map<string, Matter.Body>();
-    activePills.forEach((p, i) => {
+    const pillSize = new Map<string, { w: number; h: number }>();
+    PILLS.forEach((p) => {
       const el = pillEls.get(p.id)!;
-      const w = el.offsetWidth || 110, h = el.offsetHeight || 38;
+      pillSize.set(p.id, { w: el.offsetWidth || 110, h: el.offsetHeight || 38 });
+    });
+    activePills.forEach((p, i) => {
+      const { w, h } = pillSize.get(p.id)!;
       const body = Matter.Bodies.rectangle(
         (0.12 + (i % 5) * 0.19) * W(), -80 - Math.floor(i / 5) * 90 - (i % 3) * 40, w, h,
         { chamfer: { radius: h / 2 }, restitution: 0.35, friction: 0.6, frictionAir: 0.012, angle: (i % 2 ? -1 : 1) * 0.18 },
@@ -119,29 +135,48 @@ export default function ScrollLanding() {
     }
     const gauge = root.querySelector<HTMLElement>(".lp-gauge-fill")!;
     const gaugeText = root.querySelector<HTMLElement>(".lp-gauge-text")!;
-    const renderPills = () => {
+    const trailShown = new Map<string, number>();
+    const renderPills = (alpha = 1) => {
       bodies.forEach((b, id) => {
         const el = pillEls.get(id)!;
-        el.style.transform = `translate(${b.position.x - el.offsetWidth / 2}px, ${b.position.y - el.offsetHeight / 2}px) rotate(${b.angle}rad)`;
-        el.style.setProperty("--trail", String(Math.min(1, Math.abs(b.velocity.y) / 14)));
+        const { w, h } = pillSize.get(id)!;
+        const prev = (b as Matter.Body & { _prev?: { x: number; y: number; a: number } })._prev;
+        const x = prev ? prev.x + (b.position.x - prev.x) * alpha : b.position.x;
+        const y = prev ? prev.y + (b.position.y - prev.y) * alpha : b.position.y;
+        const a = prev ? prev.a + (b.angle - prev.a) * alpha : b.angle;
+        el.style.transform = `translate3d(${x - w / 2}px, ${y - h / 2}px, 0) rotate(${a}rad)`;
+        const trail = Math.round(Math.min(1, Math.abs(b.velocity.y) / 14) * 20) / 20;
+        if (trailShown.get(id) !== trail) { trailShown.set(id, trail); el.style.setProperty("--trail", String(trail)); }
       });
     };
     renderPills();
-    let last = performance.now();
-    let physRaf = 0;
-    const physLoop = (now: number) => {
-      const dt = Math.min(33, now - last); last = now;
-      if (physicsOn && stageVisible && dropped && !document.hidden) {
-        const target = scrollVel < -0.5 ? -0.35 : gsap.utils.clamp(0.6, 3.2, 1 + Math.abs(scrollVel) * 0.14);
-        engine.gravity.y += (target - engine.gravity.y) * 0.08;
-        gauge.style.transform = `scaleX(${gsap.utils.clamp(0.05, 1, engine.gravity.y / 3.2)})`;
-        gaugeText.textContent = `gravity.y = ${engine.gravity.y.toFixed(1)}`;
-        Matter.Engine.update(engine, dt);
-        renderPills();
+    // Fixed-timestep physics with render interpolation: identical motion at 60/120Hz, no dt judder.
+    const STEP = 1000 / 60;
+    let accumulator = 0;
+    let gaugeShown = "";
+    const physTick = (_time: number, deltaTime: number) => {
+      if (!physicsOn || !stageVisible || !dropped || document.hidden) { accumulator = 0; return; }
+      const target = scrollVel < -0.5 ? -0.35 : gsap.utils.clamp(0.6, 3.2, 1 + Math.abs(scrollVel) * 0.14);
+      engine.gravity.y += (target - engine.gravity.y) * 0.06;
+      gauge.style.transform = `scaleX(${gsap.utils.clamp(0.05, 1, engine.gravity.y / 3.2)})`;
+      const label = `gravity.y = ${engine.gravity.y.toFixed(1)}`;
+      if (label !== gaugeShown) { gaugeShown = label; gaugeText.textContent = label; }
+      accumulator += Math.min(deltaTime, 100);
+      let steps = 0;
+      while (accumulator >= STEP && steps < 4) {
+        bodies.forEach((b) => {
+          (b as Matter.Body & { _prev?: { x: number; y: number; a: number } })._prev =
+            { x: b.position.x, y: b.position.y, a: b.angle };
+        });
+        Matter.Engine.update(engine, STEP);
+        accumulator -= STEP;
+        steps++;
       }
-      physRaf = requestAnimationFrame(physLoop);
+      if (steps === 4) accumulator = 0; // drop backlog instead of spiral-of-death catch-up
+      renderPills(gsap.utils.clamp(0, 1, accumulator / STEP));
     };
-    physRaf = requestAnimationFrame(physLoop);
+    tickerFns.push(physTick);
+    gsap.ticker.add(physTick);
     const stageIO = new IntersectionObserver(([e]) => {
       stageVisible = e.isIntersecting;
       if (e.isIntersecting) dropped = true;
@@ -191,46 +226,56 @@ export default function ScrollLanding() {
     const labelEls = Array.from(stage.querySelectorAll<HTMLElement>(".lp-edge-label"));
     const caption = root.querySelector<HTMLElement>(".lp-caption")!;
     const sceneTag = root.querySelector<HTMLElement>(".lp-scene-tag")!;
+    let stageW = W(), stageH = H();
+    const dagCache = new Map<string, [number, number]>();
     const dagPos = (p: Pill): [number, number] => {
-      const el = pillEls.get(p.id)!;
+      const cached = dagCache.get(p.id);
+      if (cached) return cached;
+      const { w, h } = pillSize.get(p.id)!;
       const x = mobile ? 8 + (p.dag[0] - 8) * 0.92 : p.dag[0];
-      return [(x / 100) * W() - el.offsetWidth / 2, (p.dag[1] / 100) * H() - el.offsetHeight / 2];
+      const pos: [number, number] = [(x / 100) * stageW - w / 2, (p.dag[1] / 100) * stageH - h / 2];
+      dagCache.set(p.id, pos);
+      return pos;
     };
     const layoutEdges = () => {
+      stageW = W(); stageH = H(); dagCache.clear();
+      PILLS.forEach((p) => { const el = pillEls.get(p.id)!; pillSize.set(p.id, { w: el.offsetWidth || 110, h: el.offsetHeight || 38 }); });
       const svg = stage.querySelector<SVGSVGElement>(".lp-edges")!;
-      svg.setAttribute("viewBox", `0 0 ${W()} ${H()}`);
+      svg.setAttribute("viewBox", `0 0 ${stageW} ${stageH}`);
       edgeEls.forEach((line, i) => {
         const [a, b] = EDGES[i];
         const pa = PILLS.find((p) => p.id === a)!, pb = PILLS.find((p) => p.id === b)!;
         const [ax, ay] = dagPos(pa), [bx, by] = dagPos(pb);
-        const ea = pillEls.get(a)!, eb = pillEls.get(b)!;
-        line.setAttribute("x1", String(ax + ea.offsetWidth / 2));
-        line.setAttribute("y1", String(ay + ea.offsetHeight / 2));
-        line.setAttribute("x2", String(bx + eb.offsetWidth / 2));
-        line.setAttribute("y2", String(by + eb.offsetHeight / 2));
+        const ea = pillSize.get(a)!, eb = pillSize.get(b)!;
+        line.setAttribute("x1", String(ax + ea.w / 2));
+        line.setAttribute("y1", String(ay + ea.h / 2));
+        line.setAttribute("x2", String(bx + eb.w / 2));
+        line.setAttribute("y2", String(by + eb.h / 2));
         const len = Math.hypot(bx - ax, by - ay);
         line.style.strokeDasharray = EDGES[i][2] ? "5 6" : String(len);
         line.dataset.len = String(len);
       });
       // true/false labels near if/else branches
-      const ifEl = pillEls.get("ifelse")!;
+      const ifEl = pillSize.get("ifelse")!;
       const [ix, iy] = dagPos(PILLS.find((p) => p.id === "ifelse")!);
-      if (labelEls[0]) { labelEls[0].style.left = `${ix + ifEl.offsetWidth + 14}px`; labelEls[0].style.top = `${iy - 26}px`; }
-      if (labelEls[1]) { labelEls[1].style.left = `${ix + ifEl.offsetWidth + 14}px`; labelEls[1].style.top = `${iy + ifEl.offsetHeight + 8}px`; }
+      if (labelEls[0]) { labelEls[0].style.left = `${ix + ifEl.w + 14}px`; labelEls[0].style.top = `${iy - 26}px`; }
+      if (labelEls[1]) { labelEls[1].style.left = `${ix + ifEl.w + 14}px`; labelEls[1].style.top = `${iy + ifEl.h + 8}px`; }
     };
     layoutEdges();
 
     let manualOverride = false;
+    const snapEase = gsap.parseEase("back.out(1.35)");
+    let captionState = "";
     let snapFrom: Map<string, { x: number; y: number; a: number }> | null = null;
     const applySnap = (t: number) => {
       if (t > 0 && !snapFrom) {
         snapFrom = new Map();
         PILLS.forEach((p) => {
-          const el = pillEls.get(p.id)!;
           const b = bodies.get(p.id);
+          const sz = pillSize.get(p.id)!;
           snapFrom!.set(p.id, b
-            ? { x: b.position.x - el.offsetWidth / 2, y: b.position.y - el.offsetHeight / 2, a: b.angle }
-            : { x: W() / 2, y: H() + 60, a: 0 });
+            ? { x: b.position.x - sz.w / 2, y: b.position.y - sz.h / 2, a: b.angle }
+            : { x: stageW / 2, y: stageH + 60, a: 0 });
         });
         physicsOn = false;
         if (mobile) PILLS.slice(6).forEach((p) => { pillEls.get(p.id)!.style.opacity = "1"; });
@@ -239,10 +284,10 @@ export default function ScrollLanding() {
         const el = pillEls.get(p.id)!;
         const from = snapFrom?.get(p.id) ?? { x: 0, y: 0, a: 0 };
         const [tx, ty] = dagPos(p);
-        const local = gsap.utils.clamp(0, 1, t * 1.5 - i * 0.05);
-        const e = gsap.parseEase("back.out(1.6)")(local);
-        el.style.transform = `translate(${from.x + (tx - from.x) * e}px, ${from.y + (ty - from.y) * e}px) rotate(${from.a * (1 - e)}rad)`;
-        el.style.setProperty("--trail", "0");
+        const local = gsap.utils.clamp(0, 1, t * 1.45 - i * 0.045);
+        const e = snapEase(local);
+        el.style.transform = `translate3d(${from.x + (tx - from.x) * e}px, ${from.y + (ty - from.y) * e}px, 0) rotate(${from.a * (1 - e)}rad)`;
+        if (trailShown.get(p.id) !== 0) { trailShown.set(p.id, 0); el.style.setProperty("--trail", "0"); }
       });
       const edgeT = gsap.utils.clamp(0, 1, (t - 0.45) / 0.55);
       edgeEls.forEach((line, i) => {
@@ -254,8 +299,12 @@ export default function ScrollLanding() {
       labelEls.forEach((l) => { l.style.opacity = String(gsap.utils.clamp(0, 1, (t - 0.6) / 0.3)); });
       stage.style.setProperty("--grid-dot", t > 0.5 ? "#3a3a3a" : "#262626");
       const dag = t > 0.85;
-      caption.textContent = dag ? "9 edges · 1 branch · 0 cycles" : "drag the pills · throw them";
-      sceneTag.textContent = dag ? "● SCENE B · SNAPPED INTO A DAG" : "● SCENE A · GRAVITY LINKED TO SCROLL";
+      const nextCaption = dag ? "dag" : "throw";
+      if (nextCaption !== captionState) {
+        captionState = nextCaption;
+        caption.textContent = dag ? "9 edges · 1 branch · 0 cycles" : "drag the pills · throw them";
+        sceneTag.textContent = dag ? "● SCENE B · SNAPPED INTO A DAG" : "● SCENE A · GRAVITY LINKED TO SCROLL";
+      }
       if (t === 0 && snapFrom) {
         snapFrom = null;
         physicsOn = true;
@@ -269,7 +318,7 @@ export default function ScrollLanding() {
         manualOverride = true;
         setMode(m);
         gsap.to(snapState, {
-          t: m === "dag" ? 1 : 0, duration: reduced ? 0 : 1.1, ease: "power3.inOut",
+          t: m === "dag" ? 1 : 0, duration: reduced ? 0 : 1.25, ease: "power4.inOut", overwrite: "auto",
           onUpdate: () => applySnap(snapState.t),
         });
       },
@@ -281,52 +330,52 @@ export default function ScrollLanding() {
       // heading line reveals
       gsap.utils.toArray<HTMLElement>(".lp-reveal").forEach((el) => {
         gsap.fromTo(el, { y: 40, opacity: 0 }, {
-          y: 0, opacity: 1, duration: 0.6, ease: "power3.out",
-          scrollTrigger: { trigger: el, start: "top 86%" },
+          y: 0, opacity: 1, duration: 0.85, ease: "power4.out",
+          scrollTrigger: { trigger: el, start: "top 88%", once: true },
         });
       });
       // iris boundaries
       gsap.utils.toArray<HTMLElement>(".lp-iris").forEach((el) => {
         gsap.fromTo(el, { scale: 0.4, opacity: 0 }, {
           scale: 1.6, opacity: 0.5, ease: "none",
-          scrollTrigger: { trigger: el, start: "top bottom", end: "top 30%", scrub: true },
+          scrollTrigger: { trigger: el, start: "top bottom", end: "top 30%", scrub: true, invalidateOnRefresh: true },
         });
       });
       // hero pin: sphere rotates, pills fall away
       const heroTl = gsap.timeline({
         scrollTrigger: {
-          trigger: ".lp-hero", start: "top top", end: "+=150%", pin: true, scrub: 0.6,
+          trigger: ".lp-hero", start: "top top", end: "+=150%", pin: true, scrub: true, anticipatePin: 1, invalidateOnRefresh: true,
           onUpdate: (self) => { sphereScrollRef.current = self.progress; },
         },
       });
       heroTl.to(".lp-hero-pill", {
         y: () => innerHeight * 0.95, rotation: (i) => (i % 2 ? 160 : -160),
-        stagger: 0.06, ease: "power1.in", duration: 1,
+        stagger: 0.06, ease: "power2.in", duration: 1,
       }, 0.15)
         .to(".lp-hero-copy", { y: -60, opacity: 0.25, duration: 1, ease: "none" }, 0)
         .to(".lp-scroll-hint", { opacity: 0, duration: 0.3 }, 0);
 
+      const scrubFill = root.querySelector<HTMLElement>(".lp-scrub-fill");
+      const setScrub = scrubFill ? gsap.quickSetter(scrubFill, "scaleX") : null;
+      let modeShown: "throw" | "dag" = "throw";
       // playground pin + scrub snap (40% -> 70%)
       const playTl = gsap.timeline({
         scrollTrigger: {
-          trigger: ".lp-playground", start: "top top", end: "+=160%", pin: true, scrub: 0.5,
-          onUpdate: (self) => {
-            const bar = root.querySelector<HTMLElement>(".lp-scrub-fill");
-            if (bar) bar.style.transform = `scaleX(${self.progress})`;
-          },
+          trigger: ".lp-playground", start: "top top", end: "+=160%", pin: true, scrub: true, anticipatePin: 1, invalidateOnRefresh: true,
+          onUpdate: (self) => { setScrub?.(self.progress); },
         },
       });
       const scrubState = { t: 0 };
       playTl.to(scrubState, {
         t: 1, duration: 0.3, ease: "none",
-        onUpdate: () => { if (!manualOverride) { snapState.t = scrubState.t; applySnap(scrubState.t); if (scrubState.t > 0.85) setMode("dag"); else if (scrubState.t < 0.1) setMode("throw"); } },
+        onUpdate: () => { if (!manualOverride) { snapState.t = scrubState.t; applySnap(scrubState.t); const m = scrubState.t > 0.85 ? "dag" : scrubState.t < 0.1 ? "throw" : modeShown; if (m !== modeShown) { modeShown = m; setMode(m); } } },
       }, 0.4)
         .to({}, { duration: 0.3 }, 0.7)
         .to(".lp-stage-wrap", { scale: 0.92, opacity: 0.55, duration: 0.18, ease: "none" }, 0.86);
 
       // durability beats
       const dur = gsap.timeline({
-        scrollTrigger: { trigger: ".lp-durability", start: "top top", end: "+=180%", pin: true, scrub: 0.5 },
+        scrollTrigger: { trigger: ".lp-durability", start: "top top", end: "+=180%", pin: true, scrub: true, anticipatePin: 1, invalidateOnRefresh: true },
       });
       dur.fromTo(".lp-beat1 .lp-step", { opacity: 0.25 }, { opacity: 1, stagger: 0.12, duration: 0.5 }, 0)
         .fromTo(".lp-beat2", { filter: "grayscale(0) brightness(1)" }, { filter: "grayscale(1) brightness(0.55)", duration: 0.25 }, 0.85)
@@ -350,13 +399,13 @@ export default function ScrollLanding() {
 
       // features stagger
       gsap.fromTo(".lp-bento-card", { y: 56, opacity: 0 }, {
-        y: 0, opacity: 1, stagger: 0.09, duration: 0.65, ease: "power3.out",
-        scrollTrigger: { trigger: ".lp-features", start: "top 72%" },
+        y: 0, opacity: 1, stagger: 0.09, duration: 0.8, ease: "power4.out", clearProps: "transform",
+        scrollTrigger: { trigger: ".lp-features", start: "top 74%", once: true },
       });
       // CTA headline scale + typing
       gsap.fromTo(".lp-cta h2", { scale: 0.88, opacity: 0 }, {
-        scale: 1, opacity: 1, duration: 0.8, ease: "power3.out",
-        scrollTrigger: { trigger: ".lp-cta", start: "top 70%" },
+        scale: 1, opacity: 1, duration: 0.95, ease: "power4.out",
+        scrollTrigger: { trigger: ".lp-cta", start: "top 72%", once: true },
       });
       const term = root.querySelector<HTMLElement>(".lp-term-text");
       if (term) {
@@ -375,31 +424,53 @@ export default function ScrollLanding() {
     const cleanups: (() => void)[] = [];
     if (!reduced && matchMedia("(hover: hover)").matches) {
       root.querySelectorAll<HTMLElement>(".lp-bento-card").forEach((card) => {
+        gsap.set(card, { transformPerspective: 900 });
+        const rotX = gsap.quickTo(card, "rotationX", { duration: 0.55, ease: "power3.out" });
+        const rotY = gsap.quickTo(card, "rotationY", { duration: 0.55, ease: "power3.out" });
+        let spotQueued = false;
         const move = (e: MouseEvent) => {
           const r = card.getBoundingClientRect();
           const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
-          card.style.transform = `perspective(900px) rotateX(${(0.5 - y) * 5}deg) rotateY(${(x - 0.5) * 5}deg)`;
-          card.style.setProperty("--spot-x", `${x * 100}%`);
-          card.style.setProperty("--spot-y", `${y * 100}%`);
+          rotX((0.5 - y) * 5); rotY((x - 0.5) * 5);
+          if (!spotQueued) {
+            spotQueued = true;
+            requestAnimationFrame(() => {
+              spotQueued = false;
+              card.style.setProperty("--spot-x", `${x * 100}%`);
+              card.style.setProperty("--spot-y", `${y * 100}%`);
+            });
+          }
         };
-        const leave = () => { card.style.transform = ""; };
+        const leave = () => { rotX(0); rotY(0); };
         card.addEventListener("mousemove", move); card.addEventListener("mouseleave", leave);
         cleanups.push(() => { card.removeEventListener("mousemove", move); card.removeEventListener("mouseleave", leave); });
       });
       root.querySelectorAll<HTMLElement>(".lp-magnetic").forEach((btn) => {
+        const xTo = gsap.quickTo(btn, "x", { duration: 0.45, ease: "power3.out" });
+        const yTo = gsap.quickTo(btn, "y", { duration: 0.45, ease: "power3.out" });
         const move = (e: MouseEvent) => {
           const r = btn.getBoundingClientRect();
-          gsap.to(btn, { x: (e.clientX - r.left - r.width / 2) * 0.28, y: (e.clientY - r.top - r.height / 2) * 0.28, duration: 0.35 });
+          xTo((e.clientX - r.left - r.width / 2) * 0.28);
+          yTo((e.clientY - r.top - r.height / 2) * 0.28);
         };
-        const leave = () => gsap.to(btn, { x: 0, y: 0, duration: 0.5, ease: "elastic.out(1,0.4)" });
+        const leave = () => { gsap.to(btn, { x: 0, y: 0, duration: 0.65, ease: "elastic.out(1,0.45)", overwrite: "auto" }); };
         btn.addEventListener("mousemove", move); btn.addEventListener("mouseleave", leave);
         cleanups.push(() => { btn.removeEventListener("mousemove", move); btn.removeEventListener("mouseleave", leave); });
       });
     }
 
-    const onResize = () => { layoutEdges(); if (snapState.t > 0) applySnap(snapState.t); };
+    let resizeTimer = 0;
+    const onResize = () => {
+      window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(() => {
+        layoutEdges(); measureScroll();
+        if (snapState.t > 0) applySnap(snapState.t);
+        ScrollTrigger.refresh();
+      }, 140);
+    };
     addEventListener("resize", onResize);
     ScrollTrigger.refresh();
+    document.fonts?.ready.then(() => { layoutEdges(); measureScroll(); ScrollTrigger.refresh(); }).catch(() => {});
 
     return () => {
       cleanups.forEach((f) => f());
@@ -411,7 +482,8 @@ export default function ScrollLanding() {
       stage.removeEventListener("pointerup", onUp);
       stage.removeEventListener("pointercancel", onUp);
       stageIO.disconnect();
-      cancelAnimationFrame(rafId); cancelAnimationFrame(physRaf);
+      tickerFns.forEach((f) => gsap.ticker.remove(f));
+      window.clearTimeout(resizeTimer);
       lenis?.destroy();
       ctxGsap.revert();
       Matter.Engine.clear(engine);
