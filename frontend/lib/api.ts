@@ -57,7 +57,7 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
     });
   } catch {
     throw new ApiError(
-      `Cannot reach the FlowForge backend at ${API_URL}. Is Spring Boot running? (cd backend && ./mvnw spring-boot:run)`,
+      "Cannot reach the FlowForge backend. It may be waking up from sleep (free tier) - wait a minute and try again.",
       0,
     );
   }

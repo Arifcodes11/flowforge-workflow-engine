@@ -5,6 +5,7 @@ import "./globals.css";
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 const jetbrains = JetBrains_Mono({ subsets: ["latin"], variable: "--font-jetbrains" });
 import Nav from "@/components/layout/Nav";
+import BackendWarmup from "@/components/BackendWarmup";
 
 export const metadata: Metadata = {
   icons: { icon: "/icon.svg" },
@@ -19,13 +20,14 @@ export const metadata: Metadata = {
     siteName: "FlowForge",
     type: "website",
   },
-  twitter: { card: "summary", title: "FlowForge - workflows that survive crashes", description: "Durable workflow automation engine. Read the user manual at /manual." },
+  twitter: { card: "summary_large_image", title: "FlowForge - workflows that survive crashes", description: "Durable workflow automation engine. Read the user manual at /manual." },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${inter.variable} ${jetbrains.variable}`}>
       <body>
+        <BackendWarmup />
         <Nav />
         <main>{children}</main>
         <footer className="footer">
