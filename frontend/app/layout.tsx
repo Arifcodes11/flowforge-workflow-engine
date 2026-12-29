@@ -5,7 +5,7 @@ import "./globals.css";
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 const jetbrains = JetBrains_Mono({ subsets: ["latin"], variable: "--font-jetbrains" });
 import Nav from "@/components/layout/Nav";
-import BackendWarmup from "@/components/BackendWarmup";
+import BackendWarmup from "@/components/layout/BackendWarmup";
 
 export const metadata: Metadata = {
   icons: { icon: "/icon.svg" },

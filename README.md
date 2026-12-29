@@ -334,9 +334,10 @@ flowforge-workflow-engine/
 │       └── security/   JWT + Spring Security
 ├── frontend/           Next.js 15 + TypeScript
 │   ├── app/            landing · auth · dashboard · editor · run view · manual
-│   ├── components/     auth/ editor/ landing/ layout/
+│   ├── components/     auth/ editor/ landing/ layout/ (feature-grouped)
 │   └── lib/            api client · types · demo
 ├── docs/               ARCHITECTURE.md + DEVELOPMENT.md
+├── .github/workflows/  CI: backend tests + frontend build
 ├── docker-compose.yml  Postgres + backend, resource-limited
 ├── render.yaml         Render Blueprint (free tier sleeps)
 └── .env.example        every env var, including all limits

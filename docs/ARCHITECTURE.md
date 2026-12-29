@@ -21,12 +21,12 @@ flowforge-workflow-engine/
 │       ├── repository/       Spring Data JPA repositories
 │       └── security/         JWT issue/verify, Spring Security config
 ├── frontend/                 Next.js 15 + TypeScript (App Router)
-│   ├── app/                  Routes: landing, auth, dashboard, editor, runs
+│   ├── app/                  Routes: landing, auth, dashboard, editor, runs, manual
 │   ├── components/
 │   │   ├── auth/             AuthForm
 │   │   ├── editor/           FlowNode (React Flow node)
-│   │   ├── landing/          Hero3D (Three.js), PhysicsStrip (Matter.js)
-│   │   └── layout/           Nav
+│   │   ├── landing/          ScrollLanding, Hero3D (Three.js + Matter.js)
+│   │   └── layout/           Nav, BackendWarmup (free-tier wake-up)
 │   └── lib/
 │       ├── api.ts            Typed HTTP client (re-exports types + demo)
 │       ├── types.ts          Shared API/domain types
@@ -35,7 +35,8 @@ flowforge-workflow-engine/
 ├── .github/workflows/ci.yml  Backend tests + frontend build on push/PR
 ├── docker-compose.yml        Postgres + backend, resource-limited
 ├── render.yaml               Render Blueprint (backend alternative)
-└── .env.example              Every env var, including all limits
+├── .env.example              Every env var, including all limits
+└── (backend tests mirror packages: engine/, filter/, config/)
 ```
 
 ## Layering rules
